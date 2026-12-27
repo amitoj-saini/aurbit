@@ -2,16 +2,45 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import Navigation from '@/components/ui/navigation';
 import { useTheme } from '@/hooks/use-theme';
-import { Pressable, StyleSheet } from 'react-native';
+import { Alert, Pressable, StyleSheet } from 'react-native';
 import { LogOut, Smile, UsersRound } from 'lucide-react-native';
 import { useRequiredAuth } from '@/context/auth-context';
 import { router } from 'expo-router';
 import { logoutUser } from '@/lib/user';
+import appLog from '@/lib/logger';
+import { useState } from 'react';
 
 
 export default function Settings() {
-    const { user } = useRequiredAuth();
+    const { user, clearUser } = useRequiredAuth();
     const theme = useTheme();    
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+    const handleLogout = async () => {
+        setIsLoggingOut(true);
+
+        try {
+            const response = await logoutUser();
+
+            clearUser();
+            router.replace('/');
+
+            if (response.err) {
+                appLog('auth', 'Server logout failed', {
+                    error: response.err.message,
+                });
+            }
+        } catch (error) {
+            appLog('auth', 'Failed to clear local logout credentials', {
+                error: String(error),
+            });
+            Alert.alert(
+                'Logout failed',
+                'Unable to clear your local session. Please try again.'
+            );
+            setIsLoggingOut(false);
+        }
+    };
 
     const styles = StyleSheet.create({
         page: {
@@ -66,7 +95,7 @@ export default function Settings() {
                 {user.access === 0 && (
                     <Pressable onPress={() => {router.push("/settings/manageusers")}} style={styles.setting}>
                         <UsersRound color={theme.text} size={24}></UsersRound>
-                        <ThemedText style={styles.settingText}>Manange Users</ThemedText>
+                        <ThemedText style={styles.settingText}>Manage Users</ThemedText>
                     </Pressable>
                 )}
                 
@@ -77,9 +106,15 @@ export default function Settings() {
             </ThemedView>
 
             <ThemedView style={styles.settingContainer}>
-                <Pressable onPress={() => logoutUser()}  style={styles.setting}>
+                <Pressable
+                    onPress={handleLogout}
+                    disabled={isLoggingOut}
+                    style={styles.setting}
+                >
                     <LogOut color={theme.fail} size={24}></LogOut>
-                    <ThemedText style={[styles.settingText, {color: theme.fail}]}>Logout</ThemedText>
+                    <ThemedText style={[styles.settingText, {color: theme.fail}]}>
+                        {isLoggingOut ? 'Logging out...' : 'Logout'}
+                    </ThemedText>
                 </Pressable>
                 
             </ThemedView>

@@ -38,6 +38,9 @@ export default function InitializeScreen() {
     const [password, setPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const isInitialPasswordValid =
+        pwdCharacters && pwdSymbols && pwdNumbers && pwdMixLetters;
+
     const fetchUserStatus = async () => {
         setIsSubmitting(true);
 
@@ -65,28 +68,25 @@ export default function InitializeScreen() {
     const loginIntoAurbit = async () => {
         setIsSubmitting(true);
 
-        let response = await usersApi.login({
-            email: email,
-            password: password
-        });
-        
-        if (response.err || !response.data) {
-            if (response.err)
-                setErrorMessage(response.err.message);
-        }
+        try {
+            const response = await usersApi.login({
+                email: email,
+                password: password
+            });
 
-        if (response.data?.access_token){
-            await storeAurbitAccessToken(response.data.access_token);
-            await refreshUser();
-            appLog("auth", "Logged in user", {"email": email})
-            initializeLocationUpdater();
-            router.replace('/');
-        } else {
-            appLog("auth", "Login failed", {"error": response.err})
-            setErrorMessage("Something went wrong");
+            if (response.data?.access_token){
+                await storeAurbitAccessToken(response.data.access_token);
+                await refreshUser();
+                appLog("auth", "Logged in user", {"email": email})
+                await initializeLocationUpdater();
+                router.replace('/');
+            } else {
+                appLog("auth", "Login failed", {"error": response.err})
+                setErrorMessage(response.err?.message ?? "Something went wrong");
+            }
+        } finally {
+            setIsSubmitting(false);
         }
-
-        setIsSubmitting(false);
     }
 
     const styles = StyleSheet.create({
@@ -218,12 +218,24 @@ export default function InitializeScreen() {
                 
                
                 <Button
-                    style={{marginTop: 20, opacity: emailValid ? 1 : 0.3}}
-                    disabled={!emailValid}
+                    style={{
+                        marginTop: 20,
+                        opacity:
+                            emailValid &&
+                            !isSubmitting &&
+                            (!emailFound || isUserInitialized || isInitialPasswordValid)
+                                ? 1
+                                : 0.3
+                    }}
+                    disabled={
+                        !emailValid ||
+                        isSubmitting ||
+                        (emailFound && !isUserInitialized && !isInitialPasswordValid)
+                    }
                     onPress={() => {
                         if (!emailFound) {
                             fetchUserStatus();
-                        } else if (emailFound && isUserInitialized) {
+                        } else {
                             loginIntoAurbit();
                         }
                     }}

@@ -68,10 +68,19 @@ type RawUserLocation = {
 };
 
 export type UserDetails = {
+    id: number;
     email: string;
     displayName: string;
     image: string | null;
     access: number;
+}
+
+export type ManagedUser = {
+    id: number;
+    email: string;
+    displayName: string | null;
+    access: number;
+    initialized: boolean;
 }
 
 export type UserRecord = {
@@ -288,6 +297,14 @@ export const usersApi = {
 
     userDetails: () =>
         request<ApiResult<UserDetails>>('/users/user-details'),
+
+    list: () =>
+        request<ApiResult<{ users: ManagedUser[] }>>('/users/list'),
+
+    delete: (userId: number) =>
+        request<ApiResult>(`/users/${userId}`, {
+            method: 'DELETE',
+        }),
 
     editDetails: async (
         file: File | { uri: string; name?: string; type?: string } | undefined,

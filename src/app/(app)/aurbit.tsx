@@ -1,7 +1,7 @@
 import { formattedLocationName, humanReadable, formatSince, timeAgo } from '@/lib/functions';
-import { StyleSheet, useColorScheme, Image, TouchableWithoutFeedback } from 'react-native';
+import { StyleSheet, useColorScheme, Image, Pressable, TouchableWithoutFeedback } from 'react-native';
 import MapView, { MapViewProps, Marker } from 'react-native-maps';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HistoryResponse, UserLocation } from '@/lib/api';
 import ExpandableSheet from '@/components/ui/expandableSheet';
 import HorizontalLine from '@/components/ui/horizontalLine';
@@ -24,8 +24,47 @@ export default function App() {
     const [userHistory, setUserHistory] = useState<null | HistoryResponse & { user: UserLocation }>(null); // for dispaly
     const [showUserHisotry, setShowUserHistory] = useState(false);
     const [users, setUsers] = useState<UserLocation[]>([]);
+    const mapRef = useRef<MapView>(null);
     const userHistoryRef = useRef<null | HistoryResponse & { user: UserLocation }>(null);
     const showUserHistoryRef = useRef(false);
+
+    const zoomToLocation = useCallback((
+        latitude: number,
+        longitude: number,
+        latitudeDelta = 0.01,
+        longitudeDelta = 0.01,
+    ) => {
+        mapRef.current?.animateToRegion({
+            latitude,
+            longitude,
+            latitudeDelta,
+            longitudeDelta,
+        }, 500);
+    }, []);
+
+    const userGroups = useMemo(() => {
+        const groups: UserLocation[][] = [];
+        const nearbyDistance = 0.0015;
+
+        users.forEach((user) => {
+            const group = groups.find((members) =>
+                members.some((member) =>
+                    Math.hypot(
+                        member.latitude - user.latitude,
+                        member.longitude - user.longitude
+                    ) <= nearbyDistance
+                )
+            );
+
+            if (group) {
+                group.push(user);
+            } else {
+                groups.push([user]);
+            }
+        });
+
+        return groups;
+    }, [users]);
 
     useEffect(() => {
         userHistoryRef.current = userHistory;
@@ -55,6 +94,38 @@ export default function App() {
             backgroundColor: `${theme.backgroundSecondary}D9`,
             borderRadius: 55,
             display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+        },
+        groupedMarkerContainer: {
+            backgroundColor: theme.background,
+            borderWidth: 0,
+            flexDirection: 'row',
+            padding: 2,
+            borderRadius: 55,
+        },
+        groupedProfile: {
+            borderRadius: 55,
+            borderWidth: 2,
+            borderColor: theme.background,
+            overflow: 'hidden',
+        },
+        groupedProfileSpacing: {
+            marginLeft: -9,
+        },
+        profileImage: {
+            width: 50,
+            height: 50,
+            borderRadius: 55,
+        },
+        groupProfileImage: {
+            width: 35,
+            height: 35
+        },
+        profileFallback: {
+            width: 50,
+            height: 50,
+            borderRadius: 55,
             justifyContent: 'center',
             alignItems: 'center',
         },
@@ -214,34 +285,74 @@ export default function App() {
         <ThemedView>
             <TouchableWithoutFeedback onPress={() => setShowUserHistory(false)}>
                 <ThemedView style={styles.page}>
-                    <MapView userInterfaceStyle={mapTheme} style={styles.map}>
-                        {users.map((user) => (
-                            <Marker onPress={() => { fetchUserHistory(user) }} style={styles.marker} key={user.userid} coordinate={{
-                                longitude: user.longitude,
-                                latitude: user.latitude
-                            }}>
+                    <MapView ref={mapRef} userInterfaceStyle={mapTheme} style={styles.map}>
+                        {userGroups.map((group) => {
+                            const coordinate = {
+                                longitude:
+                                    group.reduce((sum, user) => sum + user.longitude, 0) /
+                                    group.length,
+                                latitude:
+                                    group.reduce((sum, user) => sum + user.latitude, 0) /
+                                    group.length,
+                            };
 
-                                {user.image ? (
-                                    <ThemedView style={[styles.markerContainer]}>
-                                        <Image
-                                            source={{
-                                                uri: `data:image/jpeg;base64,${user.image}`,
-                                            }}
-                                            style={{
-                                                width: 50,
-                                                height: 50,
-                                                borderRadius: 55,
-                                                margin: 0,
-                                            }}
-                                        />
+                            return (
+                                <Marker
+                                    style={styles.marker}
+                                    key={group.map((user) => user.userid).join('-')}
+                                    coordinate={coordinate}
+                                    onPress={() => zoomToLocation(
+                                        coordinate.latitude,
+                                        coordinate.longitude,
+                                        0.02,
+                                        0.02,
+                                    )}
+                                >
+                                    <ThemedView
+                                        style={[
+                                            styles.markerContainer,
+                                            group.length > 1 && styles.groupedMarkerContainer,
+                                        ]}
+                                    >
+                                        {group.map((user, index) => (
+                                            <Pressable
+                                                key={user.userid}
+                                                onPress={(event) => {
+                                                    event.stopPropagation();
+                                                    zoomToLocation(
+                                                        user.latitude,
+                                                        user.longitude,
+                                                    );
+                                                    void fetchUserHistory(user);
+                                                }}
+                                                style={[
+                                                    styles.groupedProfile,
+                                                    index > 0 && styles.groupedProfileSpacing,
+                                                ]}
+                                            >
+                                                {user.image ? (
+                                                    <Image
+                                                        source={{
+                                                            uri: `data:image/jpeg;base64,${user.image}`,
+                                                        }}
+                                                        style={[
+                                                            styles.profileImage,
+                                                            group.length > 1 && styles.groupProfileImage,
+                                                        ]}
+                                                    />
+                                                ) : (
+                                                    <ThemedView style={styles.profileFallback}>
+                                                        <ThemedText>
+                                                            {user.user.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join("").toUpperCase()}
+                                                        </ThemedText>
+                                                    </ThemedView>
+                                                )}
+                                            </Pressable>
+                                        ))}
                                     </ThemedView>
-                                ) : (
-                                    <ThemedView style={[styles.markerContainer, { height: 50, width: 50 }]}>
-                                        <ThemedText>{user.user.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join("").toUpperCase()}</ThemedText>
-                                    </ThemedView>
-                                )}
-                            </Marker>
-                        ))}
+                                </Marker>
+                            );
+                        })}
                     </MapView>
                     <Navigation></Navigation>
 

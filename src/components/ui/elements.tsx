@@ -1,4 +1,4 @@
-import { Platform, StyleProp, ViewStyle, Pressable, PressableProps, StyleSheet, TextInput, TextInputProps } from "react-native";
+import { Platform, StyleProp, ViewStyle, Pressable, PressableProps, StyleSheet, TextInput, TextInputProps, Keyboard } from "react-native";
 import { useTheme } from '@/hooks/use-theme';
 import { ThemedView } from "../themed-view";
 import { ThemedText } from "../themed-text";
@@ -86,7 +86,7 @@ Input({style, ...props}: TextInputProps) {
 }
 
 
-export function Button({ children, style, ...props }: ButtonProps ) {
+export function Button({ children, style, onPress, ...props }: ButtonProps ) {
     const theme = useTheme();
 
     const styles = StyleSheet.create({
@@ -114,6 +114,10 @@ export function Button({ children, style, ...props }: ButtonProps ) {
                 style
             ]}
             {...props}
+            onPress={(event) => {
+                Keyboard.dismiss();
+                onPress?.(event);
+            }}
             >
             {isString ? (
                 <ThemedText style={[styles.text]}>

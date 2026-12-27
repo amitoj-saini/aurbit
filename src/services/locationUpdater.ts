@@ -58,7 +58,11 @@ TaskManager.defineTask(
 
 export async function initializeLocationUpdater() {
     if (locationUpdaterInitialized) return;
-    if (locationUpdaterInitialization) return locationUpdaterInitialization;
+
+    while (locationUpdaterInitialization) {
+        await locationUpdaterInitialization;
+        if (locationUpdaterInitialized) return;
+    }
 
     // Prevent concurrent duplicate initialization requests from starting the task multiple times.
     locationUpdaterInitialization = (async () => {

@@ -2,6 +2,9 @@ import { usersApi } from "@/lib/api";
 import { deleteAurbitUserCredentials } from "./storage";
 
 export const logoutUser = async () => {
-    usersApi.logout();
-    deleteAurbitUserCredentials();
+    const response = await usersApi.logout();
+
+    await deleteAurbitUserCredentials();
+
+    return response;
 }

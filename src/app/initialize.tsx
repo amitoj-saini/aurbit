@@ -44,7 +44,7 @@ export default function InitializeScreen() {
             appLog("auth", "Logged in user", {"email": email})
             await storeAurbitAccessToken(response.data.access_token);
             await refreshUser();
-            initializeLocationUpdater();
+            await initializeLocationUpdater();
             router.replace('/');
         } else {
             appLog("auth", "Initialize failed", {"error": response.err})

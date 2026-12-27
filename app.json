@@ -12,8 +12,10 @@
       "bundleIdentifier": "com.amitoj.aurbit",
       "infoPlist": {
         "UIBackgroundModes": [
+          "location",
           "location"
-        ]
+        ],
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -49,6 +51,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "e871e6ba-deed-49ba-9aec-4c6fbf9ae4af"
+      }
     }
   }
 }
