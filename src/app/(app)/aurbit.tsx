@@ -163,6 +163,12 @@ export default function App() {
         historyListContainer: {
 
         },
+        historyEmptyText: {
+            color: theme.textSecondary,
+            fontSize: 14,
+            textAlign: "center",
+            paddingVertical: 18,
+        },
         historyRecord: {
             display: "flex",
             flexDirection: "row",
@@ -406,7 +412,7 @@ export default function App() {
                                     {userHistory.records[0] && formattedLocationName(userHistory.records[0])}
                                 </ThemedText>
                                 <ThemedText style={{ marginTop: -5, fontWeight: 400, fontSize: 13, color: theme.textSecondary }}>
-                                    Since {formatSince(userHistory.records[0].timestamp)}
+                                    Since {userHistory.records[0] && formatSince(userHistory.records[0].timestamp)}
                                 </ThemedText>
                                 
                             </ThemedView>
@@ -416,23 +422,28 @@ export default function App() {
                         <HorizontalLine />
 
                         <ThemedView style={styles.historyListContainer}>
-                            {userHistory.records.map((record, index: number) => (
-                                
-                                <ThemedView key={record.id}>
-                                    <ThemedView style={styles.historyRecord}>
-                                        <ThemedView style={styles.historyIcon}>
-                                            <MapPin size={18} color={theme.text}></MapPin>
+                            {userHistory.records.length === 0 ? (
+                                <ThemedText style={styles.historyEmptyText}>
+                                    No location history available
+                                </ThemedText>
+                            ) : (
+                                userHistory.records.map((record, index: number) => (
+                                    <ThemedView key={record.id}>
+                                        <ThemedView style={styles.historyRecord}>
+                                            <ThemedView style={styles.historyIcon}>
+                                                <MapPin size={18} color={theme.text}></MapPin>
+                                            </ThemedView>
+                                            <ThemedView style={styles.historyTextContainer}>
+                                                <ThemedText style={styles.historyRecordText}>{formattedLocationName(record)}</ThemedText>
+                                                <ThemedText style={styles.historyRecordDetails}>
+                                                    {formatSince(record.timestamp)}
+                                                </ThemedText>
+                                            </ThemedView>
                                         </ThemedView>
-                                        <ThemedView style={styles.historyTextContainer}>
-                                            <ThemedText style={styles.historyRecordText}>{formattedLocationName(record)}</ThemedText>
-                                            <ThemedText style={styles.historyRecordDetails}>
-                                                {formatSince(record.timestamp)}
-                                            </ThemedText>
-                                        </ThemedView>
+                                        {index !== (userHistory.records.length-1) && (<ThemedView style={{zIndex: 4, position: "absolute", marginTop: 40, left: 24.5, height: 29, borderLeftWidth: 1, borderStyle: "dashed", borderColor: theme.backgroundTertiary}}></ThemedView>)}
                                     </ThemedView>
-                                    {index !== (userHistory.records.length-1) && (<ThemedView style={{zIndex: 4, position: "absolute", marginTop: 40, left: 24.5, height: 29, borderLeftWidth: 1, borderStyle: "dashed", borderColor: theme.backgroundTertiary}}></ThemedView>)}
-                                </ThemedView>
-                            ))}
+                                ))
+                            )}
                         </ThemedView>
 
                     </ThemedView>
