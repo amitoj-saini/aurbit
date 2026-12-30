@@ -86,6 +86,7 @@ export default function ExpandableSheet({
         content: {
             paddingHorizontal: 20,
             paddingBottom: 40,
+            flexGrow: 1,
         },
     });
 
@@ -219,14 +220,9 @@ export default function ExpandableSheet({
                 contentContainerStyle={[
                     styles.content,
                     style,
-                    {
-                        height:
-                            (disableExpand
-                                ? SHEET_HEIGHT - COLLAPSED_Y
-                                : SHEET_HEIGHT) - 45,
-                    },
                 ]}
                 showsVerticalScrollIndicator={false}
+                nestedScrollEnabled
             >
                 {children}
             </ScrollView>

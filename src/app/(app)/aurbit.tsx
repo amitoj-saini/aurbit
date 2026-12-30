@@ -27,6 +27,9 @@ export default function App() {
     const mapRef = useRef<MapView>(null);
     const userHistoryRef = useRef<null | HistoryResponse & { user: UserLocation }>(null);
     const showUserHistoryRef = useRef(false);
+    // Match react-native-maps' default initial region so grouping is correct before
+    // the first region-change callback.
+    const [mapLatitudeDelta, setMapLatitudeDelta] = useState(0.0922);
 
     const zoomToLocation = useCallback((
         latitude: number,
@@ -44,7 +47,7 @@ export default function App() {
 
     const userGroups = useMemo(() => {
         const groups: UserLocation[][] = [];
-        const nearbyDistance = 0.0015;
+        const nearbyDistance = mapLatitudeDelta * 0.15;
 
         users.forEach((user) => {
             const group = groups.find((members) =>
@@ -64,7 +67,7 @@ export default function App() {
         });
 
         return groups;
-    }, [users]);
+    }, [mapLatitudeDelta, users]);
 
     useEffect(() => {
         userHistoryRef.current = userHistory;
@@ -110,6 +113,27 @@ export default function App() {
             borderColor: theme.background,
             overflow: 'hidden',
         },
+        profileSlot: {
+            position: 'relative',
+            borderRadius: 55,
+            backgroundColor: 'transparent',
+        },
+        speedIndicator: {
+            position: 'absolute',
+            top: -8,
+            right: -30,
+            zIndex: 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'row',
+            paddingHorizontal: 8,
+            borderRadius: 10,
+            backgroundColor: theme.backgroundSecondary,
+            boxShadow: theme.boxShadow,
+        },
+        singleGroupProfile: {
+            borderWidth: 0
+        },
         groupedProfileSpacing: {
             marginLeft: -9,
         },
@@ -126,6 +150,7 @@ export default function App() {
             width: 50,
             height: 50,
             borderRadius: 55,
+            overflow: 'hidden',
             justifyContent: 'center',
             alignItems: 'center',
         },
@@ -207,6 +232,8 @@ export default function App() {
 
         // already open
         if (!refresh && shouldKeepOpen && activeHistory && activeHistory.user.userid === user.userid) return;
+
+        if (refresh && !showUserHistoryRef.current) return;
 
         // reset user history
         setUserHistory(null);
@@ -291,7 +318,14 @@ export default function App() {
         <ThemedView>
             <TouchableWithoutFeedback onPress={() => setShowUserHistory(false)}>
                 <ThemedView style={styles.page}>
-                    <MapView ref={mapRef} userInterfaceStyle={mapTheme} style={styles.map}>
+                    <MapView
+                        ref={mapRef}
+                        userInterfaceStyle={mapTheme}
+                        style={styles.map}
+                        onRegionChangeComplete={(region) => {
+                            setMapLatitudeDelta(region.latitudeDelta);
+                        }}
+                    >
                         {userGroups.map((group) => {
                             const coordinate = {
                                 longitude:
@@ -307,12 +341,16 @@ export default function App() {
                                     style={styles.marker}
                                     key={group.map((user) => user.userid).join('-')}
                                     coordinate={coordinate}
-                                    onPress={() => zoomToLocation(
-                                        coordinate.latitude,
-                                        coordinate.longitude,
-                                        0.02,
-                                        0.02,
-                                    )}
+                                    onPress={() => {
+                                        if (group.length === 1) return;
+
+                                        zoomToLocation(
+                                            coordinate.latitude,
+                                            coordinate.longitude,
+                                            0.02,
+                                            0.02,
+                                        );
+                                    }}
                                 >
                                     <ThemedView
                                         style={[
@@ -321,39 +359,61 @@ export default function App() {
                                         ]}
                                     >
                                         {group.map((user, index) => (
-                                            <Pressable
+                                            <ThemedView
                                                 key={user.userid}
-                                                onPress={(event) => {
-                                                    event.stopPropagation();
-                                                    zoomToLocation(
-                                                        user.latitude,
-                                                        user.longitude,
-                                                    );
-                                                    void fetchUserHistory(user);
-                                                }}
                                                 style={[
-                                                    styles.groupedProfile,
+                                                    styles.profileSlot,
                                                     index > 0 && styles.groupedProfileSpacing,
                                                 ]}
                                             >
-                                                {user.image ? (
-                                                    <Image
-                                                        source={{
-                                                            uri: `data:image/jpeg;base64,${user.image}`,
-                                                        }}
-                                                        style={[
-                                                            styles.profileImage,
-                                                            group.length > 1 && styles.groupProfileImage,
-                                                        ]}
-                                                    />
-                                                ) : (
-                                                    <ThemedView style={styles.profileFallback}>
-                                                        <ThemedText>
-                                                            {user.user.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join("").toUpperCase()}
-                                                        </ThemedText>
+                                                <Pressable
+                                                    onPress={(event) => {
+                                                        event.stopPropagation();
+                                                        const zoomDelta = Math.max(mapLatitudeDelta * 0.5, 0.001);
+                                                        zoomToLocation(
+                                                            user.latitude,
+                                                            user.longitude,
+                                                            zoomDelta,
+                                                            zoomDelta,
+                                                        );
+                                                        void fetchUserHistory(user);
+                                                    }}
+                                                    style={[
+                                                        styles.groupedProfile,
+                                                        group.length === 1 && styles.singleGroupProfile,
+                                                    ]}
+                                                >
+                                                    {user.image ? (
+                                                        <Image
+                                                            source={{
+                                                                uri: `data:image/jpeg;base64,${user.image}`,
+                                                            }}
+                                                            style={[
+                                                                styles.profileImage,
+                                                                group.length > 1 && styles.groupProfileImage,
+                                                            ]}
+                                                        />
+                                                    ) : (
+                                                        <ThemedView style={styles.profileFallback}>
+                                                            <ThemedText>
+                                                                {user.user.trim().split(/\s+/).map(n => n[0]).slice(0, 2).join("").toUpperCase()}
+                                                            </ThemedText>
+                                                        </ThemedView>
+                                                    )}
+                                                </Pressable>
+                                                {group.length === 1 &&
+                                                    user.speed > 30 / 3.6 && (
+                                                    <ThemedView style={styles.speedIndicator}>
+                                                        <Image
+                                                            source={require('../../../assets/images/car.gif')}
+                                                            style={{
+                                                                width: 28,
+                                                                height: 28,
+                                                            }}
+                                                        />
                                                     </ThemedView>
                                                 )}
-                                            </Pressable>
+                                            </ThemedView>
                                         ))}
                                     </ThemedView>
                                 </Marker>

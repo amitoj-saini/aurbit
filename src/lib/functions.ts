@@ -90,7 +90,9 @@ export function formatDuration(diffMs: number): string {
 
 export function formattedLocationName(user: UserLocation | UserRecord) {
     let location = `${user.latitude}, ${user.longitude}`;
+    
     if (user.street_number && user.street) location = `${user.street_number} ${user.street}`
+    else if (user.street) location = `${user.street}`
     else if (user.city && user.region) location = `${user.city}, ${user.region}`
     else if (user.region && user.country) location = `${user.region}, ${user.country}`
     return location;

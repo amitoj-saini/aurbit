@@ -51,7 +51,8 @@ TaskManager.defineTask(
             return;
         }
 
-        await updateLocation(locations[0]);
+        // Temporarily disabled: send background location updates to the server.
+        // await updateLocation(locations[0]);
     }
 );
 
@@ -94,7 +95,8 @@ export async function initializeLocationUpdater() {
             if (!currentLocation)
                 currentLocation = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
 
-            await updateLocation(currentLocation);
+            // Temporarily disabled: always update location when app opens.
+            // await updateLocation(currentLocation);
             const isStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
             
             if (isStarted) {
